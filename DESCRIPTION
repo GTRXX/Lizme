@@ -1,0 +1,11 @@
+Package: Lizme
+Type: Package
+Title: Lizme: MM2 and MM3 Notes and Mock Exam Solutions in the RStudio Help Pane
+Version: 0.1.0
+Authors@R: person("Wiktor", "Cierpisz", role = c("aut", "cre"), email = "GTRXX@users.noreply.github.com")
+Description: MM2 and MM3 exam notes as an R help page:
+    parametric tests, rejection regions, p-values, interpretation,
+    bivariate normal, shifted gamma and Gaussian copula, plus
+    full worked solutions of the mock exam.
+License: CC0
+Encoding: UTF-8
