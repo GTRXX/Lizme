@@ -44,195 +44,313 @@
 \encoding{UTF-8}
 \title{Lizme}
 \description{
-\preformatted{install.packages(c("TeachingDemos", "mvnormtest", "scatterplot3d"))
+\preformatted{install.packages(c("TeachingDemos", "mvnormtest", "matrixcalc", "plot3D"))
 
-library(MASS)
-library(TeachingDemos)
-library(mvnormtest)}
+library(MASS)           # mvrnorm
+library(TeachingDemos)  # z.test, sigma.test
+library(mvnormtest)     # mshapiro.test
+library(matrixcalc)     # is.positive.definite
+
+load("CI_data.RData")   # dataE2 ... dataE9
+load("T_data.RData")    # dataE13x1 ... dataE22x2}
 }
 \section{1. MM3: 7 parametric tests (formulas and R functions)}{
 
-\subsection{1. Mean (known sigma)}{
-Assumption: \eqn{X \sim N(\mu, \sigma)}{X ~ N(mu, sigma)}.
+ALWAYS WRITE EVERY POINT 0), 1), 2) ... 6) - FREE POINTS.
 
-\deqn{Z = \frac{\bar{x} - \mu_0}{\sigma}\sqrt{n}}{Z = (xbar - mu0) / sigma * sqrt(n)}
+\subsection{1. Mean (known sigma)}{
+Assumption: \eqn{X \sim N(m, \sigma)}{X:N(m, sigma)}, sigma known.
+
+\deqn{Z = \frac{\bar{X} - m_0}{\sigma}\sqrt{n}}{Z = (x_mean - m0) / sigma * sqrt(n)}
 
 Distribution: \eqn{N(0,1)}{N(0,1)}.
 
-R: no built-in function (compute by hand in R).
+R:
+\preformatted{z <- (x_mean - m0) / sigma * sqrt(n)
+z.test(x_mean, mu = m0, stdev = sigma, alternative = "two.sided", n = n)}
 }
 
 \subsection{2. Mean (large sample)}{
 Assumption: \eqn{n > 30}{n > 30}, unknown \eqn{\sigma}{sigma}.
 
-\deqn{Z = \frac{\bar{x} - \mu_0}{S}\sqrt{n}}{Z = (xbar - mu0) / S * sqrt(n)}
+\deqn{Z = \frac{\bar{X} - m_0}{S}\sqrt{n}}{Z = (x_mean - m0) / S * sqrt(n)}
 
 Distribution: \eqn{N(0,1)}{N(0,1)}.
 
-R: \code{t.test(x, mu = m0, alternative = ...)}
+R:
+\preformatted{z <- (mean(data) - m0) / sd(data) * sqrt(n)
+t.test(data, mu = m0, alternative = "two.sided")}
 }
 
 \subsection{3. Mean (small sample)}{
-Assumption: \eqn{X \sim N(\mu, \sigma)}{X ~ N(mu, sigma)}, \eqn{n \le 30}{n <= 30}.
+Assumption: \eqn{X \sim N(m, \sigma)}{X:N(m, sigma)}, \eqn{n \le 30}{n <= 30}.
 
-\deqn{t = \frac{\bar{x} - \mu_0}{S}\sqrt{n}}{t = (xbar - mu0) / S * sqrt(n)}
+\deqn{T = \frac{\bar{X} - m_0}{\hat{S}}\sqrt{n}}{T = (x_mean - m0) / S_hat * sqrt(n)}
 
 Distribution: Student's t, \eqn{df = n - 1}{df = n - 1}.
 
 R:
-\preformatted{shapiro.test(x)
-t.test(x, mu = m0, alternative = ...)}
+\preformatted{t <- (mean(data) - m0) / sd(data) * sqrt(n)
+shapiro.test(data)
+t.test(data, mu = m0, alternative = "less")}
 }
 
 \subsection{4. Proportion}{
 Assumption: \eqn{n > 100}{n > 100}.
 
-\deqn{Z = \frac{\frac{m}{n} - p_0}{\sqrt{\frac{p_0(1-p_0)}{n}}}}{Z = (m/n - p0) / sqrt(p0 * (1 - p0) / n)}
+\deqn{Z = \frac{\frac{m}{n} - p_0}{\sqrt{\frac{p_0 q_0}{n}}}}{Z = (m/n - p0) / sqrt(p0 * q0 / n),  q0 = 1 - p0}
 
 Distribution: \eqn{N(0,1)}{N(0,1)}.
 
-R: \code{prop.test(m, n, p = p0, alternative = ...)}
+R:
+\preformatted{q0 <- 1 - p0
+z <- (m/n - p0) / sqrt(p0 * q0 / n)
+prop.test(m, n, p = p0, alternative = "two.sided")}
 }
 
 \subsection{5. Variance / SD}{
-Assumption: \eqn{X \sim N(\mu, \sigma)}{X ~ N(mu, sigma)}.
+Assumption: \eqn{X \sim N(m, \sigma)}{X:N(m, sigma)}.
 
-\deqn{\chi^2 = \frac{(n-1)S^2}{\sigma_0^2}}{chi^2 = (n - 1) * S^2 / sigma0^2}
+\deqn{\chi^2 = \frac{(n-1)\hat{S}^2}{\sigma_0^2}}{Chisq = (n - 1) * S_hat^2 / sigma_0^2}
 
 Distribution: \eqn{\chi^2}{chi^2}, \eqn{df = n - 1}{df = n - 1}.
 
 R:
-\preformatted{shapiro.test(x)
-library(TeachingDemos)
-sigma.test(x, sigma = s0, alternative = ...)}
+\preformatted{sigma0sq <- 0.06^2
+Chisq <- (n - 1) * var(data) / sigma0sq
+shapiro.test(data)
+sigma.test(data, sigmasq = sigma0sq, alternative = "greater")}
 }
 
 \subsection{6. Correlation (X, Y)}{
-Assumption: bivariate normality.
+Assumption: bivariate normality of X and Y.
 
-\deqn{t = \frac{r}{\sqrt{1 - r^2}}\sqrt{n - 2}}{t = r / sqrt(1 - r^2) * sqrt(n - 2)}
+\deqn{T = \frac{r}{\sqrt{1 - r^2}}\sqrt{n - 2}}{T = r / sqrt(1 - r^2) * sqrt(n - 2)}
 
 where \code{n <- nrow(data)}.
 
 Distribution: Student's t, \eqn{df = n - 2}{df = n - 2}.
 
 R:
-\preformatted{library(mvnormtest)
-mshapiro.test(t(data))
-cor.test(data[,1], data[,2], alternative = ...)}
+\preformatted{r <- cor(data[, 1], data[, 2])
+t <- r / sqrt(1 - r^2) * sqrt(n - 2)
+mshapiro.test(t(data))   # variables in rows (not in columns)
+cor.test(data[, 1], data[, 2], alternative = "two.sided")}
 }
+
 \subsection{7. Two means (known sigma1, sigma2)}{
 \eqn{H_0: m_1 = m_2}{H0: m1 = m2}.
 
-Assumption: \eqn{X_1 \sim N(m_1, \sigma_1)}{X1 ~ N(m1, sigma1)}; \eqn{X_2 \sim N(m_2, \sigma_2)}{X2 ~ N(m2, sigma2)}, known \eqn{\sigma_1, \sigma_2}{sigma1, sigma2}.
+Assumption: \eqn{X_1 \sim N(m_1, \sigma_1)}{X1:N(m1, sigma1)}; \eqn{X_2 \sim N(m_2, \sigma_2)}{X2:N(m2, sigma2)}, known \eqn{\sigma_1, \sigma_2}{sigma1, sigma2}.
 
-\deqn{Z = \frac{\bar{X}_1 - \bar{X}_2}{\sqrt{\frac{\sigma_1^2}{n_1} + \frac{\sigma_2^2}{n_2}}}}{Z = (X1bar - X2bar) / sqrt(sigma1^2 / n1 + sigma2^2 / n2)}
+\deqn{Z = \frac{\bar{X}_1 - \bar{X}_2}{\sqrt{\frac{\sigma_1^2}{n_1} + \frac{\sigma_2^2}{n_2}}}}{Z = (x_mean1 - x_mean2) / sqrt(sigma1^2 / n1 + sigma2^2 / n2)}
 
 Distribution: \eqn{N(0,1)}{N(0,1)}.
 
-R: no built-in function (compute by hand in R).
+R: no built-in function - compute by hand:
+\preformatted{z <- (x_mean1 - x_mean2) / sqrt(sigma1^2/n1 + sigma2^2/n2)}
 }
 }
 
 \section{2. Rejection regions and p-value in R}{
-Rejection region and p-value formula depending on the alternative hypothesis
-\eqn{H_1}{H1}.
+Rejection region K and p-value depending on the alternative hypothesis H1
+(examples for the normal distribution; for t use \code{qt(..., n - 1)} /
+\code{pt(..., n - 1)}).
 
 \subsection{Table}{
 \tabular{llll}{
-  \bold{Hypothesis H1} \tab \bold{alternative} \tab \bold{Rejection region} \tab \bold{p_value} \cr
-  Two-sided (!=) \tab \code{"two.sided"} \tab (-Inf; -q(1-alpha/2)) U (q(1-alpha/2); +Inf) \tab \code{2 * (1 - p(abs(stat)))} \cr
-  Right-sided (>) \tab \code{"greater"} \tab (q(1-alpha); +Inf) \tab \code{1 - p(stat)} \cr
-  Left-sided (<) \tab \code{"less"} \tab (-Inf; q(alpha)) \tab \code{p(stat)} \cr
+  \bold{H1} \tab \bold{alternative} \tab \bold{Rejection region K} \tab \bold{p-value} \cr
+  m =/= m0 (two tails) \tab \code{"two.sided"} \tab (-inf, -z_alfa] u [z_alfa, inf), z_alfa = \code{qnorm(1 - alfa/2)} \tab \code{2 * pnorm(abs(z), lower.tail = FALSE)} \cr
+  m > m0 (upper tail) \tab \code{"greater"} \tab [z_alfa, inf), z_alfa = \code{qnorm(1 - alfa)} \tab \code{1 - pnorm(z)} \cr
+  m < m0 (lower tail) \tab \code{"less"} \tab (-inf, z_alfa], z_alfa = \code{qnorm(alfa)} (negative) \tab \code{pnorm(z)} \cr
 }
+}
+
+\subsection{How I find the critical value}{
+\preformatted{# alfa = 0,1, H1 =/= -> area inside = 0,9, each tail = 0,05
+# F(z_alfa) = 0,9 + 0,05 = 0,95
+qnorm(0.95)        # 1,64  -> K = (-inf, -1,64] u [1,64, inf)
+
+# alfa = 0,1, H1 <  -> F(-z_alfa) = 0,1
+qnorm(0.1)         # -1,28 -> K = (-inf, -1,28]
+
+# alfa = 0,05, H1 > (chi-square, upper tail)
+qchisq(0.05, n - 1, lower.tail = FALSE)   # K = [23.685, inf)}
+
+Common values: \code{qnorm(0.9)} = 1.28, \code{qnorm(0.95)} = 1.645,
+\code{qnorm(0.975)} = 1.96, \code{qnorm(0.99)} = 2.326, \code{qnorm(0.995)} = 2.576.
 }
 
 \subsection{Distribution functions in R}{
 \itemize{
   \item for Z: \code{qnorm()} / \code{pnorm()}
-  \item for t: \code{qt(..., df)} / \code{pt(..., df)}
-  \item for chi-squared: \code{qchisq(..., n-1)} / \code{pchisq(..., n-1)}
+  \item for T: \code{qt(..., n - 1)} / \code{pt(..., n - 1)} (correlation: \code{n - 2})
+  \item for Chisq: \code{qchisq(..., n - 1)} / \code{pchisq(..., n - 1)}
+  \item for F: \code{qf(..., n1 - 1, n2 - 1)} / \code{pf(..., n1 - 1, n2 - 1)}
 }
 }
 }
 
 \section{3. Interpreting the result (professor's wording)}{
 
-\subsection{If p-value < alpha (statistic falls in the rejection region)}{
-\emph{"We reject the null hypothesis and claim with probability (1 - alpha)
-that the alternative hypothesis is true."}
+\preformatted{#    p <= alfa == H1
+#    p >  alfa == H0}
+
+\subsection{If p <= alfa (statistic falls in the rejection region) -> H1}{
+\emph{"We reject the null hypothesis. We claim with probability 1 - alfa = 0,9
+that the alternative hypothesis is true i. e. that the unknown mean is LOWER
+than 20mm."}
 }
 
-\subsection{If p-value >= alpha (statistic does NOT fall in the rejection region)}{
-\emph{"We may presume that the null hypothesis is true."}
+\subsection{If p > alfa (statistic does NOT fall in the rejection region) -> H0}{
+\emph{"We may presume that the null hypothesis is true. We may presume that
+the unknown mean is equal 1,6."}
 
-\bold{Do not state any probability!}
+\bold{Do not state any probability here!}
+}
+
+\subsection{Shapiro test (normality)}{
+\preformatted{# H0: F(x) = Fn(x)     (X is normally distributed)
+# H1: ~ H0             (X is not normally distributed)
+# p > alfa -> We may presume that null hypothesis is true, we may presume
+#             that variable is normally distributed. Hence, we use the
+#             parametric test.}
 }
 }
 
 \section{4A. MM2: Bivariate Normal}{
-On the diagonal of the covariance matrix put the \bold{variances}
-(\eqn{\sigma_1^2, \sigma_2^2}{sigma1^2, sigma2^2}); off the diagonal put the
-\bold{covariance} \eqn{Cov(X,Y) = \rho \sigma_1 \sigma_2}{Cov(X,Y) = rho * sigma1 * sigma2}:
+On the diagonal of the matrix put the \bold{variances} (sd^2!); off the
+diagonal put the \bold{covariance} Cov(X1,X2) = rho * sd1 * sd2:
 
-\deqn{\Sigma = \left[\begin{array}{cc} \sigma_1^2 & \rho\sigma_1\sigma_2 \\ \rho\sigma_1\sigma_2 & \sigma_2^2 \end{array}\right]}{Sigma = [ sigma1^2, rho*sigma1*sigma2 ; rho*sigma1*sigma2, sigma2^2 ]}
+\deqn{\Sigma = \left[\begin{array}{cc} \sigma_1^2 & \rho\sigma_1\sigma_2 \\ \rho\sigma_1\sigma_2 & \sigma_2^2 \end{array}\right]}{Sigma = [ sd1^2, rho*sd1*sd2 ; rho*sd1*sd2, sd2^2 ]}
 
 \subsection{Code}{
 \preformatted{library(MASS)
+
+# variance - standard deviations squared == 1^2, 3^2
+# covariance - 0.5 = Cov(X1,X2)/1*3 == 1,5
+Sigma <- matrix(c(1, 1.5, 1.5, 9), nrow = 2, ncol = 2)
+
+set.seed(111)                       # DIRECTLY before mvrnorm!
+XY <- mvrnorm(n = 500, mu = c(100, 50), Sigma = Sigma)
+XY[1:3, ]
+
+hist(XY[, 1])
+hist(XY[, 2])
+plot(XY)}
+}
+
+\subsection{Trivariate - check positive-definiteness first}{
+\preformatted{Sigma3 <- matrix(c(4, 2, 1,
+                   2, 9, 3,
+                   1, 3, 16), nrow = 3, ncol = 3)
+library(matrixcalc)
+is.positive.definite(Sigma3)        # must be TRUE
+
 set.seed(111)
-mu <- c(m1, m2)
-covmat <- cbind(c(sd1^2, rho*sd1*sd2), c(rho*sd1*sd2, sd2^2))
-z <- mvrnorm(500, mu, covmat)}
+XYZ <- mvrnorm(n = 500, mu = c(10, 20, 30), Sigma = Sigma3)
+hist(XYZ[, 1]); hist(XYZ[, 2]); hist(XYZ[, 3])
+library(plot3D)
+scatter3D(XYZ[, 1], XYZ[, 2], XYZ[, 3], theta = 30)}
 }
 }
 
 \section{4B. MM2: Univariate Shifted Gamma}{
-Given: mean \eqn{\mu}{mu}, standard deviation \eqn{\sigma}{sigma},
-third standardized moment (skewness) TSM.
+Given: mean \code{y_mu}, variance \code{y_sig2} (= sd^2!),
+third standardized moment (skewness) \code{y_as}.
 
-\deqn{k = \frac{4}{TSM^2}, \quad \theta = \frac{\sigma}{\sqrt{k}}, \quad shift = \mu - k \theta}{k = 4 / TSM^2,   theta = sigma / sqrt(k),   shift = mu - k * theta}
+\deqn{k = \frac{4}{as^2}, \quad \theta = \sqrt{\frac{\sigma^2}{k}}, \quad EX = k \theta}{k = 4 / y_as^2,   Teta = sqrt(y_sig2 / k),   EX = k * Teta}
 
 \subsection{Code}{
 \preformatted{set.seed(111)
-k <- 4 / (TSM^2)          # shape parameter
-theta <- sd / sqrt(k)     # scale parameter
-shift <- m - k * theta    # shift
-x <- rgamma(500, shape = k, scale = theta) + shift}
+n <- 500  # Number of observations.
+
+y_mu <- 100
+y_sig2 <- 1^2     # variance = sd^2
+y_as <- 0.5
+
+k <- 4 / (y_as^2)              # From skewness = 2 / sqrt(k).
+Teta <- sqrt(y_sig2 / k)       # From variance = k * theta^2.
+EX <- k * Teta                 # Mean of the unshifted gamma variable.
+
+y <- rgamma(n, shape = k, scale = Teta) - EX + y_mu
+y[1:3]
+hist(y)}
 }
 }
 
-\section{4C. MM2: Gaussian Copula + Shifted Gamma (2D), 4 simple steps}{
+\section{4C. MM2: Gaussian Copula + Shifted Gamma (2D)}{
 
 \subsection{Steps}{
 \enumerate{
-  \item \bold{Parameters:} call \code{set.seed(111)} once at the start. Compute
-    \code{covmat} and the parameters \code{k1, theta1, shift1} and
-    \code{k2, theta2, shift2} (formulas from 4B).
-  \item \bold{Draw from the 2D normal:} \code{z <- mvrnorm(500, mu, covmat)}
-  \item \bold{Map to [0, 1] with pnorm:}
-\preformatted{u1 <- pnorm(z[,1], m1, sd1)
-u2 <- pnorm(z[,2], m2, sd2)}
-  \item \bold{Map to Shifted Gamma with qgamma + plots:}
-\preformatted{x1 <- qgamma(u1, shape = k1, scale = theta1) + shift1
-x2 <- qgamma(u2, shape = k2, scale = theta2) + shift2
-hist(x1); hist(x2); plot(x1, x2)}
-}
+  \item \bold{Parameters:} \code{set.seed(111)} ONCE at the start; means, variances
+    (sd^2!), skewness and \code{rho_xy}.
+  \item \bold{Correlation matrix + 2D standard normal:}
+    \code{M_kor}, \code{AB <- mvrnorm(n = n, mu = c(0, 0), Sigma = M_kor)}
+  \item \bold{Map to [0, 1]:} \code{U <- pnorm(AB)}
+  \item \bold{Map to shifted gamma with qgamma:} \code{U[, 1]} for x,
+    \code{U[, 2]} for y, then histograms + scatterplot.
 }
 }
 
-\section{5. Five exam pitfalls (checklist)}{
+\subsection{Code}{
+\preformatted{library(MASS)
+
+set.seed(111)
+n <- 500
+
+x_mu <- 100
+y_mu <- 50
+
+x_sig2 <- 1^2   # variance = sd^2
+y_sig2 <- 3^2
+
+x_as <- 0.5
+y_as <- 1
+
+rho_xy <- 0.5
+
+M_kor <- matrix(c(1, rho_xy, rho_xy, 1), nrow = 2, ncol = 2)
+AB <- mvrnorm(n = n, mu = c(0, 0), Sigma = M_kor)
+U <- pnorm(AB)
+
+k_x <- 4 / (x_as^2)
+Teta_x <- sqrt(x_sig2 / k_x)
+EX <- k_x * Teta_x
+x <- qgamma(U[, 1], shape = k_x, scale = Teta_x) - EX + x_mu
+
+k_y <- 4 / (y_as^2)
+Teta_y <- sqrt(y_sig2 / k_y)
+EY <- k_y * Teta_y
+y <- qgamma(U[, 2], shape = k_y, scale = Teta_y) - EY + y_mu
+
+x[1:3]   # 99.44891 100.07673  99.17701
+y[1:3]   # 52.49840  47.67617  50.29182
+hist(x)
+hist(y)
+plot(x, y)}
+}
+}
+
+\section{5. Exam pitfalls (checklist)}{
 \itemize{
-  \item \bold{Do not overwrite R functions:} do not name variables \code{var} or
-    \code{mean} (use e.g. \code{s2}, \code{m_p}, \code{mu}).
-  \item \bold{Right tail:} never combine \code{1 -} with \code{lower.tail = FALSE}
-    (just use \code{1 - p...(...)}).
-  \item \bold{Correlation (E8):} always \code{n <- nrow(data)} (not \code{length}),
-    remember \eqn{\sqrt{1 - r^2}}{sqrt(1 - r^2)} and the transpose \code{t(data)}
-    in \code{mshapiro.test(t(data))}.
-  \item \bold{Gamma distribution:} in \code{rgamma()} and \code{qgamma()} always
-    write \code{scale = theta} explicitly.
-  \item \bold{Significance level alpha:} before writing the rejection region, check
-    the current \code{alfa} in the console (especially for 0.01 and 0.1).
+  \item \bold{set.seed(111) directly before the generation} you report - not
+    before \code{var(mvrnorm(...))} and then a second \code{mvrnorm} without seed.
+  \item \bold{sd vs variance:} \code{rnorm(n, mean, SD)}; in \code{Sigma}, \code{y_sig2},
+    \code{sigma0sq} and \code{sigmasq =} you need the VARIANCE (sd^2).
+  \item \bold{Right tail:} use EITHER \code{1 - pt(t, n - 1)} OR
+    \code{pt(t, n - 1, lower.tail = FALSE)} - never both together.
+  \item \bold{Two tails:} \code{2 * pnorm(abs(z), lower.tail = FALSE)} - with
+    \code{abs()} it works for negative z too.
+  \item \bold{Correlation (E8):} \code{n <- nrow(data)} (not \code{length}), df = n - 2,
+    and \code{mshapiro.test(t(data))} - variables in rows.
+  \item \bold{Gamma:} \code{rgamma()} for one variable, \code{qgamma(U[, 1], ...)} in
+    the copula; always write \code{scale = Teta}.
+  \item \bold{var.test:} the LARGER sample variance goes first (F > 1).
+  \item \bold{Interpretation:} probability 1 - alfa (alfa = 0,01 -> 0,99, not 0,95!);
+    after \code{t.test} write about the mean, not about normality.
+  \item \bold{Do not overwrite R functions:} do not name variables \code{var},
+    \code{mean}, \code{sd} or \code{t} if you still need them (e.g. \code{t(data)}).
 }
 }
 
@@ -241,194 +359,237 @@ hist(x1); hist(x2); plot(x1, x2)}
 \subsection{Packages (start of the script)}{
 \preformatted{library(MASS)
 library(TeachingDemos)
-library(mvnormtest)}
+library(mvnormtest)
+load("CI_data.RData")
+load("T_data.RData")}
 }
 
-\subsection{1. One mean, known SD / large sample (Z-test, e.g. E1)}{
-\preformatted{# Assumptions: X:N(m, std) [or n > 30]
-# H0: mean = 12
-# H1: mean =/= 12
-# Rejection region: (-inf; -2.576) u (2.576; inf)
-alfa <- 0.01
-m_t <- 12
-m_p <- 11
+\subsection{1. One mean, known sigma (Z-test, E1)}{
+\preformatted{#0) assumption = X:N(m, sigma), sigma known
+#1) H0: m = 12; H1: m =/= 12
+#2) alfa = 0,01
+#3) Z = (x_mean - m0)/sigma * sqrt(n)
+#4) two-tailed, each tail = 0,005 -> F(z_alfa) = 0,99 + 0,005 = 0,995
+
+x_mean <- 11
+m0 <- 12
+sigma <- 0.5
 n <- 100
-stdev <- 0.5
 
-qnorm(1 - alfa/2)
-Z <- ((m_p - m_t) / stdev) * sqrt(n)
-Z
-p_value <- 2 * (1 - pnorm(abs(Z)))
-p_value}
+qnorm(0.995)
+    # K = (-inf, -2,576] u [2,576, inf)
+
+#5)
+z <- (x_mean - m0) / sigma * sqrt(n)
+z
+    # z = -20
+
+#6) z falls into rejection region; We reject null hypothesis. We claim with
+#   probability 1 - alfa = 0,99 that the unknown mean is NOT EQUAL 12 ounces
+
+#b) p-value = area of both tails
+2 * pnorm(abs(z), lower.tail = FALSE)
+    # p = 5.5e-89 < alfa == H1
+
+#c)
+z.test(x_mean, mu = m0, stdev = sigma, alternative = "two.sided", n = n)}
 }
 
-\subsection{2. One mean, small sample, unknown SD (t-test, e.g. E17)}{
-\preformatted{# Assumptions: X:N(m, std)
-# H0: mean = 490
-# H1: mean > 490
-# Rejection region: (qt(1 - alfa, n - 1); inf)
-data <- dataE17
-n <- length(data)
-alfa <- 0.05
-m_t <- 490
-m_p <- mean(data)
-s <- sd(data)
+\subsection{2. One mean, unknown sigma (t-test, E17)}{
+\preformatted{#0) assumptions = X:N(m, sigma)
+#1) H0: m = 490; H1: m > 490
+#2) alfa = 0,1
+#3) T = ((mean(x) - m0)/S^)*sqrt(n)
+#4) upper tail, F(t_alfa) = 1 - 0,1 = 0,9
 
-qt(1 - alfa, n - 1)
-t_stat <- ((m_p - m_t) / s) * sqrt(n)
-t_stat
-p_value <- 1 - pt(t_stat, n - 1)
-p_value
+n <- length(dataE17)
+qt(0.9, n - 1)
+    # K = [1,363, inf)
 
-# c)
-shapiro.test(data)
-t.test(data, alternative = "greater", mu = 490)}
+#5)
+x_mean <- mean(dataE17)
+m0 <- 490
+t <- (x_mean - m0) / sd(dataE17) * sqrt(n)
+t
+    # t = -3,75
+
+#6) t doesnt fall in rejection region; We may presume that null hypothesis
+#   is true. We may presume that the unknown mean is equal 490F.
+
+#b) area of right tail = p-value
+1 - pt(t, n - 1)
+    # p = 0,998 > alfa == H0
+
+#c)
+shapiro.test(dataE17)    # p = 0,888 > alfa -> normal
+t.test(dataE17, alternative = "greater", mu = 490)}
 }
 
-\subsection{3. One proportion / fraction (Z-test, e.g. E7)}{
-\preformatted{# Assumptions: n > 100
-# H0: p = 0.1
-# H1: p =/= 0.1
-# Rejection region: (-inf; -1.96) u (1.96; inf)
-alfa <- 0.05
-n <- 1000
-m <- 110
+\subsection{3. One proportion / fraction (Z-test, E7)}{
+\preformatted{#0) assumption: n = 1000 > 100
+#1) H0: p = 0.1; H1: p =/= 0.1
+#2) alfa = 0,05
+#3) Z = (m/n - p_0)/sqrt[(p_0*q_0)/n]
+#4) two-tailed, F(Z_alfa) = 0.95 + 0.025 = 0.975
+
+qnorm(0.975)
+    # K = (-inf., -1.96] u [1.96, inf.)
+
+#5)
 p0 <- 0.1
 q0 <- 1 - p0
+n <- 1000
+m <- 110
+z <- (m/n - p0) / sqrt(p0 * q0 / n)
+z
+    # z = 1.05
 
-qnorm(1 - alfa/2)
-Z <- ((m / n) - p0) / sqrt((p0 * q0) / n)
-Z
-p_value <- 2 * (1 - pnorm(abs(Z)))
-p_value
+#6) z doesn't fall into rejection region. We may presume that null
+#   hypothesis is true. We may presume that the unknown fraction equals 0.1.
 
-# c)
-prop.test(110, 1000, p = 0.1, alternative = "two.sided", conf.level = 0.95)}
+#b)
+2 * pnorm(abs(z), lower.tail = FALSE)
+    # p = 0.2918 > alfa == H0
+
+#c)
+prop.test(m, n, p = 0.1, alternative = "two.sided")
+    # p = 0.3166 (different statistic - slightly different p, OK)}
 }
 
-\subsection{4. Variance / standard deviation (chi-squared, e.g. E5)}{
-\preformatted{# Assumptions: X:N(m, std)
-# H0: var = var0
-# H1: var > var0
-# Rejection region: (23.685; inf)
-data <- dataE5
-n <- length(data)
-alfa <- 0.05
-var0 <- 0.06^2
-s2 <- var(data)
+\subsection{4. Variance / standard deviation (chi-squared, E5)}{
+\preformatted{#0) assumption: X:N(m, sigma)
+#1) H0: sigma^2 = (0,06)^2; H1: sigma^2 > (0,06)^2
+#2) alfa = 0,05
+#3) X^2 = (n-1)*S_hat^2/sigma_0^2
+#4) upper tail
 
-qchisq(1 - alfa, n - 1)
-X2 <- ((n - 1) * s2) / var0
-X2
-p_value <- 1 - pchisq(X2, n - 1)
-p_value
+n <- length(dataE5)
+qchisq(0.05, n - 1, lower.tail = FALSE)
+    # K = [23.685, inf.)
 
-# c)
-shapiro.test(data)
-sigma.test(data, sigma = 0.06, alternative = "greater")}
+#5)
+sigma0sq <- 0.06^2
+Chisq <- (n - 1) * var(dataE5) / sigma0sq
+Chisq
+    # X^2 = 16.88887
+
+#6) X^2 doesn't belong into rejection region. We may presume that the
+#   unknown variance equals 0.0036 (sd equals 0.06)
+
+#b)
+pchisq(Chisq, n - 1, lower.tail = FALSE)
+    # p = 0.262 > alfa == H0
+
+#c)
+shapiro.test(dataE5)     # p = 0.5372 -> normal
+sigma.test(dataE5, sigmasq = 0.0036, alternative = "greater")}
 }
 
-\subsection{5. Significance of correlation (t-test, e.g. E8)}{
-\preformatted{# Assumptions: bivariate normality of X and Y
-# H0: r = 0
-# H1: r =/= 0
-# Rejection region: (-inf; -2.878) u (2.878; inf)
-data <- dataE8
-n <- nrow(data)
-alfa <- 0.01
+\subsection{5. Significance of correlation (t-test, E8)}{
+\preformatted{#0) assumptions: bivariate normality of X and Y
+#1) H0: cor = 0; H1: cor =/= 0
+#2) alfa = 0.01
+#3) T = [r/sqrt(1-r^2)]*sqrt(n-2)
+#4) two-tailed, F(t_alfa) = 0.99 + 0.005 = 0.995
 
-qt(1 - alfa/2, n - 2)
-r <- cor(data[,1], data[,2])
-t_stat <- (r / sqrt(1 - r^2)) * sqrt(n - 2)
-t_stat
-p_value <- 2 * (1 - pt(abs(t_stat), n - 2))
-p_value
+n <- nrow(dataE8)
+qt(0.995, n - 2)
+    # K = (-inf., -2.878] u [2.878, inf.)
 
-# c)
-mshapiro.test(t(data))
-cor.test(data[,1], data[,2], alternative = "two.sided")}
+#5)
+r <- cor(dataE8[, 1], dataE8[, 2])
+t <- r / sqrt(1 - r^2) * sqrt(n - 2)
+t
+    # t = 3.643
+
+#6) t falls into rejection region. We reject the null hypothesis and claim
+#   with probability 0.99 that the unknown correlation coefficient is
+#   significant.
+
+#b)
+2 * pt(abs(t), n - 2, lower.tail = FALSE)
+    # p = 0.00186 < alfa == H1
+
+#c)
+mshapiro.test(t(dataE8))   # variables in rows
+cor.test(dataE8[, 1], dataE8[, 2], alternative = "two.sided")}
 }
 
-\subsection{6. Two means (Z-test / t-test)}{
-\preformatted{# Assumptions: normality of X1, X2 + equal/unequal variances (or n1 > 30, n2 > 30)
-# H0: mean1 = mean2
-# H1: mean1 =/= mean2
-alfa <- 0.05
-n1 <- length(x1)
-n2 <- length(x2)
-m1 <- mean(x1)
-m2 <- mean(x2)
+\subsection{6. Two means and two variances (E13, E14, E15)}{
+\preformatted{# Variant A: large samples (n1 > 30, n2 > 30) - Z, E14
+#0) assumptions: finite variances, n1 > 30, n2 > 30
+#1) H0: m1 = m2; H1: m1 < m2   (income before < income after)
+#2) alfa = 0.1
+#3) Z = (x_mean1 - x_mean2)/sqrt(S_1^2/n1 + S_2^2/n2)
+#4) lower tail
+qnorm(0.1)
+    # K = (-inf, -1.28]
+#5)
+n1 <- length(dataE14x1)
+n2 <- length(dataE14x2)
+S_square_1 <- var(dataE14x1) * (n1 - 1) / n1   # S^2, not S_hat^2
+S_square_2 <- var(dataE14x2) * (n2 - 1) / n2
+z <- (mean(dataE14x1) - mean(dataE14x2)) / sqrt(S_square_1/n1 + S_square_2/n2)
+z
+    # z = -4.686 -> falls into K
+#b) area of left tail = p-value
+pnorm(z)
+    # p = 1.39e-06 < alfa == H1
 
-# Variant A: large samples (n1 > 30, n2 > 30)
-S2_1 <- var(x1) * (n1 - 1) / n1
-S2_2 <- var(x2) * (n2 - 1) / n2
-qnorm(1 - alfa/2)
-Z <- (m1 - m2) / sqrt(S2_1/n1 + S2_2/n2)
-p_value <- 2 * (1 - pnorm(abs(Z)))
+# Variant B: R functions (E13, alfa = 0.1)
+shapiro.test(dataE13x1)          # p = 0.586 -> normal
+shapiro.test(dataE13x2)          # p = 0.796 -> normal
 
-# Variant B: small samples + equal variances
-qt(1 - alfa/2, n1 + n2 - 2)
-s2_p <- ((n1 - 1) * var(x1) + (n2 - 1) * var(x2)) / (n1 + n2 - 2)
-t_stat <- (m1 - m2) / sqrt(s2_p * (1/n1 + 1/n2))
-p_value <- 2 * (1 - pt(abs(t_stat), n1 + n2 - 2))
+var(dataE13x1)                   # 46401.88
+var(dataE13x2)                   # 54614.48  <- larger sample variance FIRST
+var.test(dataE13x2, dataE13x1, ratio = 1, alternative = "greater")
+    # p = 0.362 > alfa -> equal variances -> var.equal = TRUE
 
-# c)
-shapiro.test(x1)
-shapiro.test(x2)
-var.test(x1, x2, alternative = "two.sided")
-t.test(x1, x2, alternative = "two.sided", var.equal = TRUE)  # or FALSE}
+#H0: m_after = m_before; H1: m_after > m_before
+t.test(dataE13x2, dataE13x1, alternative = "greater", var.equal = TRUE)
+    # p = 0.0492 < alfa == H1 - the campaign increased the mean income
+
+# Equality of variances (E15)
+#H0: sigma_1^2 = sigma_2^2; H1: sigma_1^2 > sigma_2^2
+var.test(dataE15x1, dataE15x2, ratio = 1, alternative = "greater")}
 }
 
-\subsection{7. MM2: Bivariate normal (EX2)}{
+\subsection{7. MM2: Bivariate normal (Homework2 Ex. 2)}{
+\preformatted{Sigma <- matrix(c(1, 1.5, 1.5, 9), nrow = 2, ncol = 2)
+
+set.seed(111)
+XY <- mvrnorm(n = 500, mu = c(100, 50), Sigma = Sigma)
+XY[1:3, ]
+#          [,1]     [,2]
+# [1,]  98.95595 50.91725
+# [2,] 100.56917 48.87328
+# [3,]  98.93656 49.22847
+
+hist(XY[, 1])
+hist(XY[, 2])
+plot(XY)}
+}
+
+\subsection{8. MM2: Shifted gamma (Homework2 Ex. 3)}{
 \preformatted{set.seed(111)
-mu <- c(100, 50)
-covmat <- cbind(c(1, 1.5), c(1.5, 9))
-data <- mvrnorm(500, mu, covmat)
+n <- 500
 
-hist(data[,1], main = "Marginal distribution of X", xlab = "X")
-hist(data[,2], main = "Marginal distribution of Y", xlab = "Y")
-plot(data, main = "Scatterplot", xlab = "X", ylab = "Y")}
+y_mu <- 100
+y_sig2 <- 1
+y_as <- 0.5
+
+k <- 4 / (y_as^2)
+Teta <- sqrt(y_sig2 / k)
+EX <- k * Teta
+
+y <- rgamma(n, shape = k, scale = Teta) - EX + y_mu
+y[1:3]     # 100.10997  99.55631  99.67475
+hist(y)}
 }
 
-\subsection{8. MM2: Shifted gamma (EX3)}{
-\preformatted{set.seed(111)
-TSM <- 0.5
-sdev <- 1
-m <- 100
-
-alfa <- 4 / TSM^2
-beta <- sdev / sqrt(alfa)
-shift <- m - alfa * beta
-x <- rgamma(500, shape = alfa, scale = beta) + shift}
-}
-
-\subsection{9. MM2: Gaussian copula + shifted gamma (EX4)}{
-\preformatted{set.seed(111)
-mu <- c(100, 50)
-mean1 <- 100
-mean2 <- 50
-sd1 <- 1
-sd2 <- 3
-covmat <- cbind(c(1, 1.5), c(1.5, 9))
-
-alfa1 <- 4 / 0.5^2
-beta1 <- sd1 / sqrt(alfa1)
-shift1 <- mean1 - alfa1 * beta1
-
-alfa2 <- 4 / 1^2
-beta2 <- sd2 / sqrt(alfa2)
-shift2 <- mean2 - alfa2 * beta2
-
-z <- mvrnorm(500, mu, covmat)
-u1 <- pnorm(z[,1], mean1, sd1)
-u2 <- pnorm(z[,2], mean2, sd2)
-
-x1 <- qgamma(u1, shape = alfa1, scale = beta1) + shift1
-x2 <- qgamma(u2, shape = alfa2, scale = beta2) + shift2
-
-hist(x1)
-hist(x2)
-plot(x1, x2)}
+\subsection{9. MM2: Gaussian copula + shifted gamma (Homework2 Ex. 4)}{
+See section 4C - full code with checked results
+(x: 99.44891 100.07673 99.17701, y: 52.49840 47.67617 50.29182).
 }
 }
 
